@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<h4 class="mb-2">{{ title|default:"Add Batch" }}</h4>
+
+<form method="post" class="card p-3">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-primary">Save</button>
+  <a class="btn btn-outline-secondary" href="{% url 'batch_list' %}">Back</a>
+</form>
+{% endblock %}

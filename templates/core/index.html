@@ -1,0 +1,58 @@
+{% extends "core/base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Dashboard ({{ today }})</h3>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h6>Today Sales</h6>
+      <div>Bills: <b>{{ today_sales_count }}</b></div>
+      <div>Qty Sold: <b>{{ today_qty_sold }}</b></div>
+      <a class="btn btn-sm btn-primary mt-2" href="{% url 'sale_create' %}">New Sale</a>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h6>Cash Summary</h6>
+      <div>Cash In: <b>{{ cash_in }}</b></div>
+      <div>Cash Out: <b>{{ cash_out }}</b></div>
+      <div>Net: <b>{{ cash_net }}</b></div>
+      <a class="btn btn-sm btn-outline-dark mt-2" href="{% url 'cash_create' %}">Cash In/Out</a>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h6>Expiry Alerts</h6>
+      <div>Expired: <b>{{ expired }}</b></div>
+      <div>≤45 days: <b>{{ high }}</b></div>
+      <div>≤3 months: <b>{{ med }}</b></div>
+      <div>≤6 months: <b>{{ low }}</b></div>
+      <a class="btn btn-sm btn-outline-danger mt-2" href="{% url 'expiry_alerts' %}">View Expiry</a>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3 mt-3">
+  <h6 class="mb-2">Low Stock Products</h6>
+  {% if low_stock_list %}
+    <table class="table table-sm">
+      <thead><tr><th>Product</th><th>Stock</th><th>Reorder</th></tr></thead>
+      <tbody>
+        {% for p, stock in low_stock_list %}
+          <tr>
+            <td>{{ p.brand_name }}</td>
+            <td><b>{{ stock }}</b></td>
+            <td>{{ p.reorder_level }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="text-success">No low stock ✅</div>
+  {% endif %}
+</div>
+{% endblock %}

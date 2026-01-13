@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<h4 class="mb-2">New Purchase</h4>
+
+<form method="post">
+  {% csrf_token %}
+
+  <div class="card p-3 mb-3">
+    <h6>Purchase Info</h6>
+    {{ form.as_p }}
+  </div>
+
+  <div class="card p-3">
+    <h6>Purchase Items</h6>
+    {{ formset.management_form }}
+    {% for f in formset %}
+      <div class="border rounded p-2 mb-2">
+        {{ f.as_p }}
+      </div>
+    {% endfor %}
+    <button class="btn btn-success">Save Purchase</button>
+  </div>
+</form>
+{% endblock %}

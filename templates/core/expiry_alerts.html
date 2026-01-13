@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h4>Expiry Alerts ({{ today }})</h4>
+
+<h6 class="mt-3 text-danger">Expired</h6>
+<table class="table table-sm">
+  <tr><th>Product</th><th>Batch</th><th>Expiry</th><th>Stock</th></tr>
+  {% for b in expired %}
+    <tr><td>{{ b.product.brand_name }}</td><td>{{ b.batch_no }}</td><td>{{ b.expiry_date }}</td><td>{{ b.qty_available }}</td></tr>
+  {% empty %}<tr><td colspan="4">None ✅</td></tr>{% endfor %}
+</table>
+
+<h6 class="mt-3 text-danger">High (≤45 days)</h6>
+<table class="table table-sm">
+  <tr><th>Product</th><th>Batch</th><th>Expiry</th><th>Stock</th></tr>
+  {% for b in high %}
+    <tr><td>{{ b.product.brand_name }}</td><td>{{ b.batch_no }}</td><td>{{ b.expiry_date }}</td><td>{{ b.qty_available }}</td></tr>
+  {% empty %}<tr><td colspan="4">None ✅</td></tr>{% endfor %}
+</table>
+{% endblock %}

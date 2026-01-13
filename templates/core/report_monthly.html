@@ -1,0 +1,55 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<h4 class="mb-3">Monthly Report</h4>
+
+<form class="row g-2 mb-3">
+  <div class="col-md-2">
+    <input type="number" class="form-control" name="year" value="{{ year }}" placeholder="Year">
+  </div>
+  <div class="col-md-2">
+    <input type="number" class="form-control" name="month" value="{{ month }}" placeholder="Month">
+  </div>
+  <div class="col-md-2">
+    <button class="btn btn-dark w-100">Load</button>
+  </div>
+</form>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h6>Sales Bills</h6>
+      <div style="font-size: 22px;"><b>{{ sales_count }}</b></div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h6>Qty Sold</h6>
+      <div style="font-size: 22px;"><b>{{ qty_sold }}</b></div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3 mt-3">
+  <h6 class="mb-2">Top Selling Products (by Qty)</h6>
+  <table class="table table-sm table-striped">
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Total Qty</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in top %}
+        <tr>
+          <td>{{ row.product__brand_name }}</td>
+          <td><b>{{ row.total_qty }}</b></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="2">No data.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<h4 class="mb-3">Daily Report</h4>
+
+<form class="row g-2 mb-3">
+  <div class="col-md-3">
+    <input type="date" class="form-control" name="date" value="{{ day|date:'Y-m-d' }}">
+  </div>
+  <div class="col-md-2">
+    <button class="btn btn-dark w-100">Load</button>
+  </div>
+</form>
+
+<div class="row g-3">
+  <div class="col-md-3">
+    <div class="card p-3">
+      <h6>Sales Bills</h6>
+      <div style="font-size: 22px;"><b>{{ sales_count }}</b></div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card p-3">
+      <h6>Qty Sold</h6>
+      <div style="font-size: 22px;"><b>{{ qty_sold }}</b></div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card p-3">
+      <h6>Cash In</h6>
+      <div style="font-size: 22px;"><b>{{ cash_in }}</b></div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card p-3">
+      <h6>Cash Out</h6>
+      <div style="font-size: 22px;"><b>{{ cash_out }}</b></div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3 mt-3">
+  <h6>Net Cash (Cash In - Cash Out)</h6>
+  <div style="font-size: 22px;"><b>{{ cash_net }}</b></div>
+</div>
+{% endblock %}

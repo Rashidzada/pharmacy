@@ -1,0 +1,43 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h4>Batches</h4>
+  <a class="btn btn-sm btn-primary" href="{% url 'batch_create' %}">Add Batch</a>
+</div>
+
+<form class="row g-2 mb-2">
+  <div class="col-md-4">
+    <input class="form-control" name="q" value="{{ q }}" placeholder="Search product name...">
+  </div>
+  <div class="col-md-2">
+    <button class="btn btn-dark w-100">Search</button>
+  </div>
+</form>
+
+<table class="table table-sm table-striped">
+  <thead>
+    <tr>
+      <th>Product</th>
+      <th>Batch</th>
+      <th>Expiry</th>
+      <th>Stock</th>
+      <th>Purchase</th>
+      <th>Sale</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for b in batches %}
+      <tr>
+        <td>{{ b.product.brand_name }}</td>
+        <td>{{ b.batch_no }}</td>
+        <td>{{ b.expiry_date }}</td>
+        <td><b>{{ b.qty_available }}</b></td>
+        <td>{{ b.purchase_price }}</td>
+        <td>{{ b.sale_price }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">No batches found.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

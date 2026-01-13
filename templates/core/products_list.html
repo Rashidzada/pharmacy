@@ -1,11 +1,14 @@
 {% extends "core/base.html" %}
+{% load extras %} {# for stock_map|get_item #}
+
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-2">
   <h4>Products</h4>
   <a class="btn btn-sm btn-primary" href="{% url 'product_create' %}">Add Product</a>
 </div>
 
-<form class="row g-2 mb-2">
+<!-- Search form (GET) -->
+<form class="row g-2 mb-2" method="get">
   <div class="col-md-4">
     <input class="form-control" name="q" value="{{ q }}" placeholder="Search product...">
   </div>
@@ -14,17 +17,85 @@
   </div>
 </form>
 
-<table class="table table-sm table-striped">
-  <thead><tr><th>Name</th><th>Category</th><th>Stock</th><th>Tax%</th></tr></thead>
-  <tbody>
-  {% for p, stock in items %}
-    <tr>
-      <td>{{ p.brand_name }}</td>
-      <td>{{ p.category }}</td>
-      <td><b>{{ stock }}</b></td>
-      <td>{{ p.tax_percent }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+<!-- Inline edit form (POST) -->
+<form method="post">
+  {% csrf_token %}
+  {{ formset.management_form }}
+
+  <table class="table table-sm table-striped align-middle">
+    <thead>
+      <tr>
+        <th>Brand</th>
+        <th>Generic</th>
+        <th>Company</th>
+        <th>Category</th>
+        <th>Stock</th>
+        <th>Tax%</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for form in formset %}
+        <tr>
+          <!-- Brand -->
+          <td style="min-width: 220px;">
+            {{ form.id }}
+            <input class="form-control form-control-sm"
+                   name="{{ form.brand_name.html_name }}"
+                   value="{{ form.brand_name.value|default:'' }}"
+                   placeholder="Brand name">
+          </td>
+
+          <!-- Generic (manual text) -->
+          <td style="min-width: 200px;">
+            <input class="form-control form-control-sm"
+                   name="{{ form.generic_name.html_name }}"
+                   value="{{ form.generic_name.value|default:'' }}"
+                   placeholder="Generic name">
+          </td>
+
+          <!-- Company (manual text) -->
+          <td style="min-width: 200px;">
+            <input class="form-control form-control-sm"
+                   name="{{ form.company_name.html_name }}"
+                   value="{{ form.company_name.value|default:'' }}"
+                   placeholder="Company name">
+          </td>
+
+          <!-- Category (dropdown from DB) -->
+          <td style="min-width: 180px;">
+            {{ form.category }}
+          </td>
+
+          <!-- Stock (read-only) -->
+          <td>
+            <b>{{ stock_map|get_item:form.instance.id|default:"0" }}</b>
+          </td>
+
+          <!-- Tax -->
+          <td style="width: 110px;">
+            <input type="number" step="0.01"
+                   class="form-control form-control-sm"
+                   name="{{ form.tax_percent.html_name }}"
+                   value="{{ form.tax_percent.value|default:'' }}"
+                   placeholder="0">
+          </td>
+        </tr>
+
+        {% if form.errors %}
+          <tr>
+            <td colspan="6">
+              <div class="alert alert-danger py-1 mb-0">
+                {{ form.errors }}
+              </div>
+            </td>
+          </tr>
+        {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <button class="btn btn-success btn-sm">Save Changes</button>
+</form>
+
 {% endblock %}

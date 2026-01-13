@@ -1,6 +1,6 @@
 from django import forms
-from .models import Sale
-from django.forms import inlineformset_factory
+from django.forms import inlineformset_factory, modelformset_factory
+
 from .models import (
     Product, Batch,
     Supplier, Purchase, PurchaseItem,
@@ -9,6 +9,21 @@ from .models import (
 )
 
 
+# -------------------------
+# PRODUCT LIST INLINE EDIT (FormSet)
+# -------------------------
+
+class ProductInlineForm(forms.ModelForm):
+    class Meta:
+        model = Product
+        fields = ["brand_name", "generic_name", "company_name", "category", "tax_percent"]
+
+ProductFormSet = modelformset_factory(Product, form=ProductInlineForm, extra=0)
+
+
+# -------------------------
+# SIMPLE POS FORM
+# -------------------------
 
 class SimpleSaleForm(forms.ModelForm):
     # optional customer name for quick entry
@@ -19,11 +34,15 @@ class SimpleSaleForm(forms.ModelForm):
         fields = ["payment_type", "bill_disc_amount", "bill_disc_percent", "notes"]
 
 
+# -------------------------
+# NORMAL CRUD FORMS
+# -------------------------
+
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
         fields = [
-            "brand_name", "generic", "company", "category", "barcode",
+            "brand_name", "generic_name", "company_name", "category", "barcode",
             "tax_percent", "sale_price_default", "reorder_level", "is_active"
         ]
 

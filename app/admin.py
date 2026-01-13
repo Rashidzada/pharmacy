@@ -73,8 +73,8 @@ class BatchInline(admin.TabularInline):
 class ProductAdmin(admin.ModelAdmin):
     list_display = (
         "brand_name",
-        "generic",
-        "company",
+        "generic_name",
+        "company_name",
         "category",
         "barcode",
         "tax_percent",
@@ -85,15 +85,23 @@ class ProductAdmin(admin.ModelAdmin):
         "near_expiry_admin",
         "is_active",
     )
-    list_filter = ("category", "company", "is_active")
-    search_fields = ("brand_name", "barcode", "generic__name", "company__name")
-    autocomplete_fields = ("generic", "company", "category")
+
+    # ✅ company_name is CharField, can still be used in list_filter in many DBs,
+    # but to keep it safe and simple we filter only category + is_active.
+    list_filter = ("category", "is_active")
+
+    # ✅ FIX: These are text fields now
+    search_fields = ("brand_name", "barcode", "generic_name", "company_name")
+
+    # ✅ FIX: autocomplete_fields only works for FK/M2M, so keep only category
+    autocomplete_fields = ("category",)
+
     inlines = [BatchInline]
     ordering = ("brand_name",)
 
     fieldsets = (
         ("Main Info", {
-            "fields": ("brand_name", "generic", "company", "category", "barcode", "is_active")
+            "fields": ("brand_name", "generic_name", "company_name", "category", "barcode", "is_active")
         }),
         ("Pricing & Tax", {
             "fields": ("sale_price_default", "tax_percent")
@@ -115,7 +123,6 @@ class ProductAdmin(admin.ModelAdmin):
 
     @admin.display(description="Near Expiry?", boolean=True)
     def near_expiry_admin(self, obj):
-        # True if ANY batch expiring in next 45 days
         limit = timezone.now().date() + timedelta(days=45)
         return obj.batches.filter(expiry_date__lte=limit, qty_available__gt=0).exists()
 
@@ -131,8 +138,11 @@ class BatchAdmin(admin.ModelAdmin):
         "sale_price",
         "expiry_status",
     )
-    list_filter = ("product__category", "product__company")
-    search_fields = ("product__brand_name", "batch_no", "product__barcode")
+
+    # ✅ FIX: product__company doesn't exist. Use product__company_name OR remove.
+    list_filter = ("product__category", "product__company_name")
+
+    search_fields = ("product__brand_name", "batch_no", "product__barcode", "product__company_name", "product__generic_name")
     autocomplete_fields = ("product",)
     date_hierarchy = "expiry_date"
     ordering = ("expiry_date", "product__brand_name")

@@ -55,9 +55,9 @@ class Customer(models.Model):
 # ----------------------------
 
 class Product(models.Model):
-    brand_name = models.CharField(max_length=200)                 # Panadol
-    generic = models.ForeignKey(Generic, on_delete=models.SET_NULL, null=True, blank=True)
-    company = models.ForeignKey(Company, on_delete=models.SET_NULL, null=True, blank=True)
+    brand_name = models.CharField(max_length=200)                 
+    generic_name = models.CharField(max_length=200, blank=True, null=True)
+    company_name = models.CharField(max_length=200, blank=True, null=True)
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True)
 
     barcode = models.CharField(max_length=100, blank=True, db_index=True)
@@ -317,3 +317,5 @@ class CashEntry(models.Model):
 
     def __str__(self):
         return f"{self.entry_type} - {self.amount} - {self.title}"
+    
+

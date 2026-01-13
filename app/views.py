@@ -2,6 +2,12 @@ from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
+from django.db import transaction
+from django.db.models import Sum
+from .forms import ProductFormSet
+
+
+from .models import Product
 from django.db.models import Sum, Count
 
 from .models import Product, Batch, Purchase, Sale, SaleItem, CashEntry
@@ -65,17 +71,45 @@ def index(request):
 # -------------------------
 # PRODUCTS
 # -------------------------
+# views.py
+
 def product_list(request):
     q = request.GET.get("q", "").strip()
-    qs = Product.objects.filter(is_active=True).select_related("generic", "company", "category").prefetch_related("batches")
+
+    # Only relational field is category
+    qs = (
+        Product.objects.filter(is_active=True)
+        .select_related("category")
+        .prefetch_related("batches")
+    )
+
     if q:
         qs = qs.filter(brand_name__icontains=q)
 
-    items = []
-    for p in qs.order_by("brand_name")[:300]:
-        total = sum(b.qty_available for b in p.batches.all())
-        items.append((p, total))
-    return render(request, "core/products_list.html", {"items": items, "q": q})
+    qs = qs.order_by("brand_name")[:300]
+
+    # stock_map: {product_id: total_stock}
+    stock_map = {}
+    for p in qs:
+        stock_map[p.id] = sum(b.qty_available for b in p.batches.all())
+
+    if request.method == "POST":
+        formset = ProductFormSet(request.POST, queryset=qs)
+        if formset.is_valid():
+            with transaction.atomic():
+                formset.save()
+            messages.success(request, "Products updated successfully.")
+            return redirect("product_list")
+        else:
+            messages.error(request, "Please fix the errors below.")
+    else:
+        formset = ProductFormSet(queryset=qs)
+
+    return render(request, "core/products_list.html", {
+        "q": q,
+        "formset": formset,
+        "stock_map": stock_map,
+    })
 
 
 def product_create(request):
@@ -335,3 +369,5 @@ def cash_create(request):
         messages.success(request, "Cash entry saved.")
         return redirect("cash_list")
     return render(request, "core/cash_form.html", {"form": form})
+
+

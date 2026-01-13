@@ -53,11 +53,48 @@ class BatchForm(forms.ModelForm):
         fields = ["product", "batch_no", "expiry_date", "purchase_price", "sale_price", "qty_available"]
 
 
+from django import forms
+from .models import Purchase, Supplier
+
 class PurchaseForm(forms.ModelForm):
+    supplier_new = forms.CharField(
+        required=False,
+        max_length=200,
+        label="Or type new supplier",
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Type new supplier (optional)"})
+    )
+
     class Meta:
         model = Purchase
-        fields = ["supplier", "invoice_no", "purchase_date", "notes"]
+        fields = ["supplier", "supplier_new", "invoice_no", "purchase_date", "notes"]
+        widgets = {
+            "supplier": forms.Select(attrs={"class": "form-select"}),
+            "invoice_no": forms.TextInput(attrs={"class": "form-control"}),
+            "purchase_date": forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
+            "notes": forms.Textarea(attrs={"class": "form-control", "rows": 2}),
+        }
 
+    def clean(self):
+        cleaned = super().clean()
+        supplier = cleaned.get("supplier")
+        supplier_new = (cleaned.get("supplier_new") or "").strip()
+
+        if not supplier and not supplier_new:
+            raise forms.ValidationError("Select a supplier OR type a new supplier name.")
+
+        return cleaned
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+
+        supplier_new = (self.cleaned_data.get("supplier_new") or "").strip()
+        if supplier_new:
+            supplier, _ = Supplier.objects.get_or_create(name=supplier_new)
+            obj.supplier = supplier
+
+        if commit:
+            obj.save()
+        return obj
 
 PurchaseItemFormSet = inlineformset_factory(
     Purchase, PurchaseItem,

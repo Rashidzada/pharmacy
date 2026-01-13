@@ -6,20 +6,77 @@
 <form method="post">
   {% csrf_token %}
 
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+      {{ form.non_field_errors }}
+    </div>
+  {% endif %}
+
   <div class="card p-3 mb-3">
-    <h6>Purchase Info</h6>
-    {{ form.as_p }}
+    <h6 class="mb-3">Purchase Info</h6>
+
+    <div class="row g-2">
+      <!-- Supplier dropdown -->
+      <div class="col-md-6">
+        <label class="form-label">Supplier (select)</label>
+        {{ form.supplier }}
+        {% if form.supplier.errors %}
+          <div class="text-danger small">{{ form.supplier.errors }}</div>
+        {% endif %}
+      </div>
+
+      <!-- Supplier new typing -->
+      <div class="col-md-6">
+        <label class="form-label">Supplier (type new)</label>
+        {{ form.supplier_new }}
+        <div class="text-muted small">If you type here, it will create/use this supplier.</div>
+        {% if form.supplier_new.errors %}
+          <div class="text-danger small">{{ form.supplier_new.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Invoice No</label>
+        {{ form.invoice_no }}
+        {% if form.invoice_no.errors %}
+          <div class="text-danger small">{{ form.invoice_no.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Purchase Date</label>
+        {{ form.purchase_date }}
+        {% if form.purchase_date.errors %}
+          <div class="text-danger small">{{ form.purchase_date.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-12">
+        <label class="form-label">Notes</label>
+        {{ form.notes }}
+        {% if form.notes.errors %}
+          <div class="text-danger small">{{ form.notes.errors }}</div>
+        {% endif %}
+      </div>
+    </div>
   </div>
 
   <div class="card p-3">
-    <h6>Purchase Items</h6>
+    <h6 class="mb-3">Purchase Items</h6>
+
     {{ formset.management_form }}
+
     {% for f in formset %}
       <div class="border rounded p-2 mb-2">
+        {% if f.non_field_errors %}
+          <div class="alert alert-danger py-1 mb-2">{{ f.non_field_errors }}</div>
+        {% endif %}
         {{ f.as_p }}
       </div>
     {% endfor %}
+
     <button class="btn btn-success">Save Purchase</button>
   </div>
 </form>
+
 {% endblock %}

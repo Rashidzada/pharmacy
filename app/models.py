@@ -148,6 +148,7 @@ class PurchaseItem(models.Model):
 # SALES / POS
 # ----------------------------
 
+from decimal import Decimal
 class Sale(models.Model):
     customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True)
 
@@ -174,8 +175,37 @@ class Sale(models.Model):
     @property
     def total_items(self):
         return self.items.count()
+    
+    def subtotal(self):
+        total = Decimal("0.00")
+        for it in self.items.all():
+            total += it.line_total()
+        return total
+
+    def bill_discount_value(self):
+        """
+        Bill-level discount:
+        - If amount given, use it
+        - Else if percent given, calculate from subtotal
+        """
+        sub = self.subtotal()
+        if self.bill_disc_amount and self.bill_disc_amount > 0:
+            return self.bill_disc_amount
+        if self.bill_disc_percent and self.bill_disc_percent > 0:
+            return (sub * self.bill_disc_percent / Decimal("100.0"))
+        return Decimal("0.00")
+
+    def grand_total(self):
+        sub = self.subtotal()
+        disc = self.bill_discount_value()
+        total = sub - disc
+        if total < 0:
+            total = Decimal("0.00")
+        return total
+    
 
 
+from decimal import Decimal
 class SaleItem(models.Model):
     sale = models.ForeignKey(Sale, related_name="items", on_delete=models.CASCADE)
 
@@ -198,6 +228,28 @@ class SaleItem(models.Model):
     def __str__(self):
         name = self.product.brand_name if self.product else self.manual_name
         return f"{name} x {self.qty}"
+    
+
+
+    def line_subtotal(self):
+        return Decimal(self.qty) * self.unit_price
+
+    def item_discount_value(self):
+        """
+        Item-level discount:
+        - If amount given, use it
+        - Else if percent given, apply on line_subtotal
+        """
+        sub = self.line_subtotal()
+        if self.disc_amount and self.disc_amount > 0:
+            return self.disc_amount
+        if self.disc_percent and self.disc_percent > 0:
+            return (sub * self.disc_percent / Decimal("100.0"))
+        return Decimal("0.00")
+
+    def line_total(self):
+        return self.line_subtotal() - self.item_discount_value()
+
 
 
 # ----------------------------

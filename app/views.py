@@ -130,47 +130,121 @@ def purchase_create(request):
 # -------------------------
 # SALES / SIMPLE POS
 # -------------------------
+import json
+from decimal import Decimal
+from django.db import transaction
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+
+from .models import Product, Sale, SaleItem, Customer
+from .forms import SimpleSaleForm
+from .services import fifo_pick_batch, apply_sale_to_stock
+
+
 def sale_list(request):
     sales = Sale.objects.select_related("customer").order_by("-sale_date", "-id")[:200]
     return render(request, "core/sale_list.html", {"sales": sales})
 
 
+@transaction.atomic
 def sale_create(request):
-    sale = Sale()
-    form = SaleForm(request.POST or None, instance=sale)
-    formset = SaleItemFormSet(request.POST or None, instance=sale)
+    """
+    Simple POS:
+    - product list -> add qty -> cart
+    - discount at bottom
+    - save -> apply FIFO -> update stock -> redirect to invoice
+    """
+    products = Product.objects.filter(is_active=True).select_related("category").order_by("brand_name")
 
-    if request.method == "POST" and form.is_valid() and formset.is_valid():
-        sale = form.save()
-        items = formset.save(commit=False)
+    if request.method == "POST":
+        form = SimpleSaleForm(request.POST)
+        items_json = request.POST.get("items_json", "[]")
 
-        # FIFO AUTO-FILL: if product given but batch empty, pick FIFO batch
-        for item in items:
-            if item.product and not item.batch:
-                b = fifo_pick_batch(item.product, item.qty)
-                item.batch = b  # can be None if no stock; still allow sale (manual allowed)
-                if not item.unit_price:
-                    # set from batch or product default if missing
-                    if b and b.sale_price is not None:
-                        item.unit_price = b.sale_price
-                    elif item.product.sale_price_default is not None:
-                        item.unit_price = item.product.sale_price_default
-            # tax auto from product if empty
-            if item.product and (item.tax_percent is None or item.tax_percent == 0):
-                item.tax_percent = item.product.tax_percent
+        try:
+            cart = json.loads(items_json)
+        except Exception:
+            cart = []
 
-            item.sale = sale
-            item.save()
+        if not cart:
+            messages.error(request, "Please add at least one product.")
+            return render(request, "core/sale_form_simple.html", {"form": form, "products": products})
 
-        # delete removed items
-        for obj in formset.deleted_objects:
-            obj.delete()
+        if form.is_valid():
+            # customer
+            cname = (form.cleaned_data.get("customer_name") or "").strip()
+            customer = None
+            if cname:
+                # optional phone not required
+                customer, _ = Customer.objects.get_or_create(name=cname)
 
-        apply_sale_to_stock(sale)
-        messages.success(request, "Sale saved (FIFO applied if batch not selected).")
-        return redirect("sale_list")
+            sale = form.save(commit=False)
+            sale.customer = customer
+            sale.save()
 
-    return render(request, "core/sale_form.html", {"form": form, "formset": formset})
+            # create items
+            for row in cart:
+                pid = int(row.get("product_id"))
+                qty = int(row.get("qty", 1))
+                if qty <= 0:
+                    continue
+
+                product = Product.objects.get(id=pid)
+
+                # FIFO batch pick (optional)
+                batch = fifo_pick_batch(product, qty)  # can be None if no stock
+
+                # price: batch sale_price > product default > 0
+                unit_price = None
+                if batch and batch.sale_price is not None:
+                    unit_price = batch.sale_price
+                elif product.sale_price_default is not None:
+                    unit_price = product.sale_price_default
+                else:
+                    unit_price = Decimal("0.00")
+
+                SaleItem.objects.create(
+                    sale=sale,
+                    product=product,
+                    batch=batch,
+                    qty=qty,
+                    unit_price=unit_price,
+                    tax_percent=product.tax_percent or Decimal("0.00"),
+                    disc_percent=Decimal("0.00"),
+                    disc_amount=Decimal("0.00"),
+                )
+
+            # if nothing saved due to invalid qty
+            if sale.items.count() == 0:
+                sale.delete()
+                messages.error(request, "Invalid items/quantities. Please try again.")
+                return render(request, "core/sale_form_simple.html", {"form": form, "products": products})
+
+            # update stock after saving
+            apply_sale_to_stock(sale)
+
+            # go invoice (print)
+            return redirect("sale_invoice", sale_id=sale.id)
+
+    else:
+        form = SimpleSaleForm()
+
+    return render(request, "core/sale_form_simple.html", {"form": form, "products": products})
+
+
+def sale_invoice(request, sale_id):
+    sale = get_object_or_404(
+        Sale.objects.select_related("customer").prefetch_related("items__product", "items__batch"),
+        id=sale_id
+    )
+    return render(request, "core/sale_invoice.html", {"sale": sale})
+
+
+def sale_invoice(request, sale_id):
+    sale = get_object_or_404(
+        Sale.objects.select_related("customer").prefetch_related("items__product", "items__batch"),
+        id=sale_id
+    )
+    return render(request, "core/sale_invoice.html", {"sale": sale})
 
 
 # -------------------------

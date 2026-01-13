@@ -23,4 +23,7 @@ urlpatterns = [
 
     path("cash/", views.cash_list, name="cash_list"),
     path("cash/add/", views.cash_create, name="cash_create"),
+    path("sales/<int:sale_id>/invoice/", views.sale_invoice, name="sale_invoice"),
+    path("sales/", views.sale_list, name="sale_list"),
+    path("sales/add/", views.sale_create, name="sale_create"),
 ]

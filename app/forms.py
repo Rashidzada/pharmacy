@@ -1,4 +1,5 @@
 from django import forms
+from .models import Sale
 from django.forms import inlineformset_factory
 from .models import (
     Product, Batch,
@@ -6,6 +7,17 @@ from .models import (
     Customer, Sale, SaleItem,
     CashEntry
 )
+
+
+
+class SimpleSaleForm(forms.ModelForm):
+    # optional customer name for quick entry
+    customer_name = forms.CharField(required=False, max_length=200)
+
+    class Meta:
+        model = Sale
+        fields = ["payment_type", "bill_disc_amount", "bill_disc_percent", "notes"]
+
 
 class ProductForm(forms.ModelForm):
     class Meta:

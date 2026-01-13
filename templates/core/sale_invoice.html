@@ -1,0 +1,64 @@
+{% extends "core/base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h4>Invoice #{{ sale.id }}</h4>
+  <div>
+    <button class="btn btn-sm btn-primary" onclick="window.print()">Print</button>
+    <a class="btn btn-sm btn-secondary" href="{% url 'sale_list' %}">Back</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+
+    <p><strong>Date:</strong> {{ sale.sale_date }}</p>
+    <p><strong>Customer:</strong> {{ sale.customer.name|default:"Walk-in Customer" }}</p>
+    <p><strong>Payment:</strong> {{ sale.get_payment_type_display }}</p>
+
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Qty</th>
+          <th>Unit</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in sale.items.all %}
+          <tr>
+            <td>
+              {% if i.product %}{{ i.product.brand_name }}{% else %}{{ i.manual_name }}{% endif %}
+            </td>
+            <td>{{ i.qty }}</td>
+            <td>{{ i.unit_price }}</td>
+            <td>{{ i.line_total }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <hr>
+    <p><strong>Subtotal:</strong> {{ sale.subtotal }}</p>
+    <p><strong>Bill Discount:</strong> {{ sale.bill_discount_value }}</p>
+    <h5><strong>Grand Total:</strong> {{ sale.grand_total }}</h5>
+  </div>
+</div>
+
+<style>
+@media print {
+  nav, .btn, .d-flex { display: none !important; }
+  body { background: #fff !important; }
+  .card { border: none !important; }
+}
+</style>
+
+<script>
+  // optional auto print
+  window.onload = function(){
+    window.print();
+  }
+</script>
+
+{% endblock %}
